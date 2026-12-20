@@ -1,7 +1,9 @@
 using Domain.Repositories.MovieRepository.Props;
 using Infrastructure.Interfaces;
 using Infrastructure.Models;
+using Infrastructure.Options;
 using Infrastructure.Repositories;
+using Microsoft.Extensions.Options;
 using Moq;
 using Xunit;
 
@@ -9,12 +11,23 @@ namespace RestApi.Text.Infrastructure;
 
 public class MovieRepositoryTests
 {
+    private const string TestApiKey = "test-api-key";
+
+    private static IOptions<OmdbOptions> CreateOptions() =>
+        Options.Create(new OmdbOptions
+        {
+            Url = "https://www.omdbapi.com/",
+            ApiKey = TestApiKey
+        });
+
     [Fact]
     public async Task GetByIdAsync_OmdbReturnsTrue_ReturnsMappedMovieDetails()
     {
         var dataSource = new Mock<IHttpDataSource>();
+        Uri? capturedUri = null;
         dataSource
             .Setup(ds => ds.GetAsync<OmdbMovieDetailsResponse>(It.IsAny<Uri>(), It.IsAny<CancellationToken>()))
+            .Callback<Uri, CancellationToken>((uri, _) => capturedUri = uri)
             .ReturnsAsync(new OmdbMovieDetailsResponse
             {
                 Title = "Inception",
@@ -25,13 +38,15 @@ public class MovieRepositoryTests
                 Response = "True"
             });
 
-        var repository = new MovieRepository(dataSource.Object);
+        var repository = new MovieRepository(dataSource.Object, CreateOptions());
 
         var result = await repository.GetByIdAsync("tt1375666", CancellationToken.None);
 
         Assert.NotNull(result);
         Assert.Equal("Inception", result.Title);
         Assert.Equal("tt1375666", result.ImdbId);
+        Assert.NotNull(capturedUri);
+        Assert.Contains($"apikey={TestApiKey}", capturedUri.ToString());
     }
 
     [Fact]
@@ -46,7 +61,7 @@ public class MovieRepositoryTests
                 Error = "Incorrect IMDb ID."
             });
 
-        var repository = new MovieRepository(dataSource.Object);
+        var repository = new MovieRepository(dataSource.Object, CreateOptions());
 
         var result = await repository.GetByIdAsync("tt9999999", CancellationToken.None);
 
@@ -57,8 +72,10 @@ public class MovieRepositoryTests
     public async Task SearchMoviesAsync_OmdbReturnsTrue_ReturnsMappedListResult()
     {
         var dataSource = new Mock<IHttpDataSource>();
+        Uri? capturedUri = null;
         dataSource
             .Setup(ds => ds.GetAsync<OmdbSearchResponse>(It.IsAny<Uri>(), It.IsAny<CancellationToken>()))
+            .Callback<Uri, CancellationToken>((uri, _) => capturedUri = uri)
             .ReturnsAsync(new OmdbSearchResponse
             {
                 Response = "True",
@@ -76,7 +93,7 @@ public class MovieRepositoryTests
                 ]
             });
 
-        var repository = new MovieRepository(dataSource.Object);
+        var repository = new MovieRepository(dataSource.Object, CreateOptions());
         var filter = new MovieFilter { Title = "Interstellar", Page = 1 };
 
         var result = await repository.SearchMoviesAsync(filter, CancellationToken.None);
@@ -85,6 +102,8 @@ public class MovieRepositoryTests
         Assert.Equal(25, result.TotalResults);
         var movie = Assert.Single(result.Search);
         Assert.Equal("tt0816692", movie.ImdbId);
+        Assert.NotNull(capturedUri);
+        Assert.Contains($"apikey={TestApiKey}", capturedUri.ToString());
     }
 
     [Fact]
@@ -99,7 +118,7 @@ public class MovieRepositoryTests
                 Error = "Too many results."
             });
 
-        var repository = new MovieRepository(dataSource.Object);
+        var repository = new MovieRepository(dataSource.Object, CreateOptions());
         var filter = new MovieFilter { Title = "the", Page = 1 };
 
         var result = await repository.SearchMoviesAsync(filter, CancellationToken.None);

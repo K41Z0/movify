@@ -1,15 +1,23 @@
 using Domain.Repositories.MovieRepository;
 using Infrastructure.DataSources;
 using Infrastructure.Interfaces;
+using Infrastructure.Options;
 using Infrastructure.Repositories;
+using Microsoft.Extensions.Options;
 using RestApi.Exceptions.Handlers;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
-builder.Services.AddHttpClient<IHttpDataSource, OmDbDataSource>(client =>
+builder.Services
+    .AddOptions<OmdbOptions>()
+    .BindConfiguration(OmdbOptions.SectionName)
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHttpClient<IHttpDataSource, OmDbDataSource>((sp, client) =>
 {
-    client.BaseAddress = new Uri("http://www.omdbapi.com/");
+    var options = sp.GetRequiredService<IOptions<OmdbOptions>>().Value;
+    client.BaseAddress = new Uri(options.Url);
 });
 builder.Services.ConfigureHttpJsonOptions(options =>
 {
