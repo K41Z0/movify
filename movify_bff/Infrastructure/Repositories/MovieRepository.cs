@@ -4,6 +4,8 @@ using Domain.Models;
 using Domain.Repositories.MovieRepository;
 using Domain.Repositories.MovieRepository.Props;
 using Infrastructure.Interfaces;
+using Infrastructure.Mappers;
+using Infrastructure.Models;
 
 namespace Infrastructure.Repositories;
 
@@ -14,18 +16,18 @@ public class MovieRepository(IHttpDataSource httpDataSource) : IMovieRepository
     public async Task<ListResult<Movie>> SearchMoviesAsync(MovieFilter filter, CancellationToken cancellationToken)
     {
         var uri = BuildSearchUri(filter);
-        var movies = await httpDataSource.GetAsync<ListResult<Movie>>(uri, cancellationToken);
+        var response = await httpDataSource.GetAsync<OmdbSearchResponse>(uri, cancellationToken);
 
-        return movies;
+        return OmdbMapper.ToDomain(response);
     }
 
     public async Task<MovieDetails?> GetByIdAsync(string id, CancellationToken cancellationToken)
     {
         var query = BaseQueryBuilder().Append($"&i={id}");
         var uri = new Uri(query.ToString(), UriKind.Relative);
-        var movies = await httpDataSource.GetAsync<MovieDetails>(uri, cancellationToken);
+        var response = await httpDataSource.GetAsync<OmdbMovieDetailsResponse>(uri, cancellationToken);
 
-        return movies;
+        return OmdbMapper.ToDomain(response);
     }
 
     private static StringBuilder BaseQueryBuilder()

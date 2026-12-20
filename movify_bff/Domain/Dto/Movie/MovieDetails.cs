@@ -1,8 +1,5 @@
-using System.Text.Json.Serialization;
-
 namespace Domain.Dto.Movie;
 
-[method: JsonConstructor]
 public record MovieDetails(
     string Title,
     string Year,
@@ -20,13 +17,12 @@ public record MovieDetails(
     string Language,
     string Country,
     string Awards,
-    List<Rating> Ratings,
+    IReadOnlyList<Rating> Ratings,
     string Metascore,
     string ImdbRating,
     string ImdbVotes,
     string Dvd,
     string BoxOffice,
     string Production,
-    string Website,
-    string Response)
+    string Website)
     : Movie(Title, Year, ImdbId, Type, Poster);

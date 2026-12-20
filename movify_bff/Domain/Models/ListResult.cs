@@ -1,24 +1,12 @@
-using System.Text.Json.Serialization;
-
 namespace Domain.Models;
 
-[method: JsonConstructor]
-public class ListResult<T>()
+public class ListResult<T>
 {
-    [JsonPropertyOrder(-4)]
-    [JsonPropertyName("search")]
-    public IReadOnlyCollection<T> Search { get; set; } = new List<T>();
+    public IReadOnlyCollection<T> Search { get; init; } = [];
 
-    [JsonPropertyOrder(-3)]
-    [JsonPropertyName("totalResults")]
-    public int TotalResults { get; set; } = 0;
+    public int TotalResults { get; init; }
 
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    [JsonPropertyOrder(-2)]
-    [JsonPropertyName("errorMessage")]
-    public string? ErrorMessage { get; set; } = null;
+    public string? ErrorMessage { get; init; }
 
-    [JsonPropertyOrder(-1)]
-    [JsonPropertyName("hasError")]
-    public bool HasError => ErrorMessage != null && !string.IsNullOrWhiteSpace(ErrorMessage?.Trim());
+    public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 }
