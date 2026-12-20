@@ -6,12 +6,14 @@ using Domain.Repositories.MovieRepository.Props;
 using Infrastructure.Interfaces;
 using Infrastructure.Mappers;
 using Infrastructure.Models;
+using Infrastructure.Options;
+using Microsoft.Extensions.Options;
 
 namespace Infrastructure.Repositories;
 
-public class MovieRepository(IHttpDataSource httpDataSource) : IMovieRepository
+public class MovieRepository(IHttpDataSource httpDataSource, IOptions<OmdbOptions> options) : IMovieRepository
 {
-    private const string ApiKey = "731e41f";
+    private readonly OmdbOptions _options = options.Value;
 
     public async Task<ListResult<Movie>> SearchMoviesAsync(MovieFilter filter, CancellationToken cancellationToken)
     {
@@ -30,12 +32,12 @@ public class MovieRepository(IHttpDataSource httpDataSource) : IMovieRepository
         return OmdbMapper.ToDomain(response);
     }
 
-    private static StringBuilder BaseQueryBuilder()
+    private StringBuilder BaseQueryBuilder()
     {
-        return new StringBuilder($"?apikey={ApiKey}");
+        return new StringBuilder($"?apikey={_options.ApiKey}");
     }
 
-    private static Uri BuildSearchUri(MovieFilter filter)
+    private Uri BuildSearchUri(MovieFilter filter)
     {
         var queryStringBuilder = BaseQueryBuilder()
             .Append($"&s={filter.Title}")
