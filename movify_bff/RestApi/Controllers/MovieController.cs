@@ -1,8 +1,7 @@
-using Domain.Dto.Movie;
-using Domain.Models;
 using Domain.Repositories.MovieRepository;
 using Domain.Repositories.MovieRepository.Props;
 using Microsoft.AspNetCore.Mvc;
+using RestApi.Contracts;
 using RestApi.Exceptions;
 using RestApi.Validators;
 
@@ -13,19 +12,21 @@ namespace RestApi.Controllers;
 public class MoviesController(IMovieRepository movieRepository) : ControllerBase
 {
     [HttpGet("{id}")]
-    public async Task<ActionResult<MovieDetails>> GetMovieById(string id, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<MovieDetailsResponse>> GetMovieById(
+        string id,
+        CancellationToken cancellationToken = default)
     {
         if (!ImdbValidators.IsValidImdbId(id, out var validationMessage)) return BadRequest(validationMessage);
 
         var movie = await movieRepository.GetByIdAsync(id, cancellationToken);
-        if (movie == null || (!string.IsNullOrWhiteSpace(movie.Response) && movie.Response == "False")) 
+        if (movie is null)
             return NotFound($"Movie with ID '{id}' was not found.");
 
-        return Ok(movie);
+        return Ok(MovieContractMapper.ToResponse(movie));
     }
 
     [HttpGet("search")]
-    public async Task<ActionResult<ListResult<Movie>>> SearchMovies(
+    public async Task<ActionResult<MovieSearchResponse>> SearchMovies(
         [FromQuery] string title = "",
         [FromQuery] int page = 1,
         [FromQuery] int? year = null,
@@ -48,6 +49,6 @@ public class MoviesController(IMovieRepository movieRepository) : ControllerBase
         var movies = await movieRepository.SearchMoviesAsync(filter, cancellationToken);
         if (movies.HasError) throw new NotFoundException(movies.ErrorMessage);
 
-        return Ok(movies);
+        return Ok(MovieContractMapper.ToResponse(movies));
     }
 }
